@@ -4,7 +4,7 @@
 // Developed by Đại Nguyễn
 // ===============================
 (function () {
-  var APP_VERSION = "2.1.0";
+  var APP_VERSION = "2.2.0";
   var STORE_KEY = "acv2.settings";
   var L = window.CalLayout;
 
@@ -230,9 +230,17 @@
   var jsxLoaded = false;
   function ensureJsx() {
     if (jsxLoaded) return Promise.resolve();
-    return fetch("jsx/calendar.jsx?v=" + APP_VERSION + "-" + Date.now(), { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("Không tải được calendar.jsx (" + r.status + ")"); return r.text(); })
-      .then(evalJsx).then(check).then(function () { jsxLoaded = true; });
+    // XMLHttpRequest thay cho fetch để chạy được trên CEP đời cũ (Ai CC 2017+)
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open("GET", "jsx/calendar.jsx?v=" + APP_VERSION + "-" + Date.now(), true);
+      x.onload = function () {
+        if (x.status >= 200 && x.status < 300) resolve(x.responseText);
+        else reject(new Error("Không tải được calendar.jsx (" + x.status + ")"));
+      };
+      x.onerror = function () { reject(new Error("Không tải được calendar.jsx (mất mạng?)")); };
+      x.send();
+    }).then(evalJsx).then(check).then(function () { jsxLoaded = true; });
   }
 
   function round(pg) {

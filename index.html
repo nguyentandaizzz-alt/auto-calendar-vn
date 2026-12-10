@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auto Calendar VN</title>
+  <link rel="icon" href="img/calendar.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="panel">
+    <header class="header">
+      <img src="img/calendar.png" alt="" class="logo" />
+      <div>
+        <h1>Auto Calendar VN <span class="ver">v2</span></h1>
+        <p class="tagline">QuickForm Suite · Lịch âm dương UTC+7</p>
+      </div>
+    </header>
+
+    <div id="modeBadge" class="badge">Đang kiểm tra…</div>
+
+    <section class="form">
+      <div class="row">
+        <label for="year">Năm</label>
+        <input id="year" type="number" min="1900" max="2199" />
+        <label for="month">Tháng</label>
+        <select id="month"></select>
+      </div>
+      <label class="chk"><input id="fullYear" type="checkbox" checked /> Tạo lịch đủ 12 tháng</label>
+      <label class="chk"><input id="lunar" type="checkbox" checked /> Bao gồm lịch âm</label>
+      <label class="chk"><input id="grid" type="checkbox" /> Vẽ ô lưới (grid)</label>
+    </section>
+
+    <section class="preview">
+      <div class="pv-head">
+        <button id="prevM" class="nav" aria-label="Tháng trước">‹</button>
+        <span id="pvTitle"></span>
+        <button id="nextM" class="nav" aria-label="Tháng sau">›</button>
+      </div>
+      <div id="pvGrid" class="pv-grid"></div>
+    </section>
+
+    <div class="actions">
+      <button id="createBtn" class="btn-primary">Tạo Lịch trong Illustrator</button>
+    </div>
+    <p id="status" class="status"></p>
+
+    <footer class="footer">
+      <p>Thuật toán lịch âm © Hồ Ngọc Đức · Phát triển bởi Đại Nguyễn · <span id="appVer"></span></p>
+      <p>Góp ý &amp; báo lỗi: <a href="mailto:Nguyentandaizzz@gmail.com">Nguyentandaizzz@gmail.com</a></p>
+    </footer>
+  </div>
+
+  <script src="js/CSInterface.js"></script>
+  <script src="js/lunar.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

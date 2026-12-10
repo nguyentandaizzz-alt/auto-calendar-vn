@@ -107,24 +107,86 @@
     return [lunarDay, lunarMonth, lunarYear, lunarLeap, dayNumber];
   }
 
-  /** Dữ liệu 1 tháng dương lịch, dùng chung cho xem trước và vẽ trong Illustrator */
-  function buildMonth(year, month, tz) {
-    tz = tz == null ? 7 : tz;
-    var firstWeekday = new Date(year, month - 1, 1).getDay();
-    var daysInMonth = new Date(year, month, 0).getDate();
-    var days = [];
-    for (var d = 1; d <= daysInMonth; d++) {
-      var l = convertSolar2Lunar(d, month, year, tz);
-      days.push({
-        d: d,
-        ld: l[0],
-        lm: l[1],
-        leap: l[3],
-        lunar: l[0] === 1 ? (l[0] + "/" + l[1] + (l[3] ? "N" : "")) : String(l[0])
-      });
-    }
-    return { year: year, month: month, firstWeekday: firstWeekday, days: days };
+  // ---------------- Can Chi, tiết khí, ngày lễ ----------------
+  var CAN = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
+  var CHI = ["Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"];
+  var TIET_KHI = ["Xuân phân", "Thanh minh", "Cốc vũ", "Lập hạ", "Tiểu mãn", "Mang chủng",
+    "Hạ chí", "Tiểu thử", "Đại thử", "Lập thu", "Xử thử", "Bạch lộ",
+    "Thu phân", "Hàn lộ", "Sương giáng", "Lập đông", "Tiểu tuyết", "Đại tuyết",
+    "Đông chí", "Tiểu hàn", "Đại hàn", "Lập xuân", "Vũ thủy", "Kinh trập"];
+  var LUNAR_MONTH_NAME = ["", "Giêng", "Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười", "Một", "Chạp"];
+
+  // off: ngày nghỉ lễ chính thức (tô màu như Chủ nhật)
+  var SOLAR_HOLIDAYS = {
+    "1/1": { n: "Tết Dương lịch", s: "Tết DL", off: true },
+    "3/2": { n: "Thành lập Đảng", s: "TL Đảng" },
+    "14/2": { n: "Lễ Tình nhân", s: "Valentine" },
+    "8/3": { n: "Quốc tế Phụ nữ", s: "QT Phụ nữ" },
+    "30/4": { n: "Giải phóng miền Nam", s: "Giải phóng", off: true },
+    "1/5": { n: "Quốc tế Lao động", s: "QT Lao động", off: true },
+    "19/5": { n: "Sinh nhật Bác Hồ", s: "SN Bác Hồ" },
+    "1/6": { n: "Quốc tế Thiếu nhi", s: "QT Thiếu nhi" },
+    "27/7": { n: "Thương binh Liệt sĩ", s: "TB Liệt sĩ" },
+    "2/9": { n: "Quốc khánh", s: "Quốc khánh", off: true },
+    "20/10": { n: "Phụ nữ Việt Nam", s: "PN Việt Nam" },
+    "20/11": { n: "Nhà giáo Việt Nam", s: "Nhà giáo VN" },
+    "22/12": { n: "Quân đội Nhân dân", s: "QĐND" },
+    "24/12": { n: "Giáng sinh", s: "Noel" }
+  };
+  var LUNAR_HOLIDAYS = {
+    "1/1": { n: "Tết Nguyên Đán", s: "Tết", off: true },
+    "2/1": { n: "Tết Nguyên Đán", s: "Tết", off: true },
+    "3/1": { n: "Tết Nguyên Đán", s: "Tết", off: true },
+    "15/1": { n: "Rằm tháng Giêng", s: "Rằm Giêng" },
+    "10/3": { n: "Giỗ Tổ Hùng Vương", s: "Giỗ Tổ", off: true },
+    "15/4": { n: "Lễ Phật Đản", s: "Phật Đản" },
+    "5/5": { n: "Tết Đoan Ngọ", s: "Đoan Ngọ" },
+    "15/7": { n: "Vu Lan", s: "Vu Lan" },
+    "15/8": { n: "Tết Trung Thu", s: "Trung Thu" },
+    "23/12": { n: "Ông Công Ông Táo", s: "Ông Táo" }
+  };
+
+  function sunTermIndex(jd, tz) {
+    return INT(SunLongitude(jd - 0.5 - tz / 24.0) / PI * 12);
   }
 
-  global.Lunar = { convertSolar2Lunar: convertSolar2Lunar, buildMonth: buildMonth };
+  function yearCanChi(y) { return CAN[(y + 6) % 10] + " " + CHI[(y + 8) % 12]; }
+  function dayCanChi(jd) { return CAN[(jd + 9) % 10] + " " + CHI[(jd + 1) % 12]; }
+  function monthCanChi(lm, ly) { return CAN[(ly * 12 + lm + 3) % 10] + " " + CHI[(lm + 1) % 12]; }
+
+  /** Thông tin đầy đủ của 1 ngày dương lịch */
+  function dayInfo(d, m, y, tz) {
+    tz = tz == null ? 7 : tz;
+    var l = convertSolar2Lunar(d, m, y, tz);
+    var jd = l[4];
+    var info = {
+      d: d, m: m, y: y, jd: jd,
+      wd: (jd + 1) % 7, // 0 = Chủ nhật
+      ld: l[0], lm: l[1], ly: l[2], leap: l[3],
+      hol: null, tk: null
+    };
+    info.lunar = l[0] === 1 ? (l[0] + "/" + l[1] + (l[3] ? "N" : "")) : String(l[0]);
+    var sh = SOLAR_HOLIDAYS[d + "/" + m];
+    var lh = l[3] ? null : LUNAR_HOLIDAYS[l[0] + "/" + l[1]];
+    if (!lh && l[1] === 12 && !l[3]) {
+      // Giao thừa: ngày cuối tháng Chạp (hôm sau là mùng 1 Tết)
+      var nx = new Date(y, m - 1, d + 1);
+      var nl = convertSolar2Lunar(nx.getDate(), nx.getMonth() + 1, nx.getFullYear(), tz);
+      if (nl[0] === 1 && nl[1] === 1) lh = { n: "Giao thừa", s: "Giao thừa" };
+    }
+    info.hol = lh || sh || null;
+    info.off = !!((sh && sh.off) || (lh && lh.off));
+    var t0 = sunTermIndex(jd, tz), t1 = sunTermIndex(jd + 1, tz);
+    if (t0 !== t1) info.tk = TIET_KHI[t1];
+    return info;
+  }
+
+  global.Lunar = {
+    convertSolar2Lunar: convertSolar2Lunar,
+    dayInfo: dayInfo,
+    yearCanChi: yearCanChi,
+    dayCanChi: dayCanChi,
+    monthCanChi: monthCanChi,
+    LUNAR_MONTH_NAME: LUNAR_MONTH_NAME
+  };
 })(window);

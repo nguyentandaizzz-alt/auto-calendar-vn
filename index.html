@@ -4,55 +4,203 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Auto Calendar VN</title>
-  <link rel="icon" href="img/calendar.png" />
+  <link rel="icon" href="img/quickform.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="panel">
-    <header class="header">
-      <img src="img/calendar.png" alt="" class="logo" />
-      <div>
-        <h1>Auto Calendar VN <span class="ver">v2</span></h1>
-        <p class="tagline">QuickForm Suite · Lịch âm dương UTC+7</p>
+  <div class="app">
+    <header class="topbar">
+      <img src="img/quickform.svg" alt="" class="logo" />
+      <div class="brand">
+        <div class="name">Auto Calendar VN <span class="pill">v2</span></div>
+        <div class="sub">QuickForm Suite · Lịch âm dương UTC+7</div>
       </div>
+      <span id="conn" class="conn" title=""></span>
     </header>
 
-    <div id="modeBadge" class="badge">Đang kiểm tra…</div>
-
-    <section class="form">
-      <div class="row">
-        <label for="year">Năm</label>
-        <input id="year" type="number" min="1900" max="2199" />
-        <label for="month">Tháng</label>
-        <select id="month"></select>
+    <!-- Xem trước -->
+    <section class="card preview">
+      <div class="pv-bar">
+        <button id="pvPrev" class="icon-btn" aria-label="Trang trước">‹</button>
+        <span id="pvName" class="pv-name"></span>
+        <button id="pvNext" class="icon-btn" aria-label="Trang sau">›</button>
       </div>
-      <label class="chk"><input id="fullYear" type="checkbox" checked /> Tạo lịch đủ 12 tháng</label>
-      <label class="chk"><input id="lunar" type="checkbox" checked /> Bao gồm lịch âm</label>
-      <label class="chk"><input id="grid" type="checkbox" /> Vẽ ô lưới (grid)</label>
+      <div id="pvBox" class="pv-box"></div>
+      <div id="pvInfo" class="pv-info"></div>
     </section>
 
-    <section class="preview">
-      <div class="pv-head">
-        <button id="prevM" class="nav" aria-label="Tháng trước">‹</button>
-        <span id="pvTitle"></span>
-        <button id="nextM" class="nav" aria-label="Tháng sau">›</button>
+    <!-- Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="t-cal">Lịch</button>
+      <button class="tab" data-tab="t-paper">Khổ giấy</button>
+      <button class="tab" data-tab="t-show">Hiển thị</button>
+      <button class="tab" data-tab="t-style">Màu &amp; chữ</button>
+    </nav>
+
+    <!-- Tab: Lịch -->
+    <section id="t-cal" class="pane active">
+      <div class="field">
+        <label>Kiểu lịch</label>
+        <div class="seg" data-name="type">
+          <button data-v="month">Tháng</button>
+          <button data-v="photo">Có ảnh</button>
+          <button data-v="year">Năm 1 trang</button>
+        </div>
       </div>
-      <div id="pvGrid" class="pv-grid"></div>
+      <div class="grid2">
+        <div class="field">
+          <label for="year">Năm dương lịch</label>
+          <div class="stepper">
+            <button class="icon-btn" data-step="-1">−</button>
+            <input id="year" type="number" min="1900" max="2199" />
+            <button class="icon-btn" data-step="1">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Năm âm lịch</label>
+          <div id="canChiYear" class="readout"></div>
+        </div>
+      </div>
+      <div class="grid2" id="rangeRow">
+        <div class="field">
+          <label for="from">Từ tháng</label>
+          <select id="from"></select>
+        </div>
+        <div class="field">
+          <label for="to">Đến tháng</label>
+          <select id="to"></select>
+        </div>
+      </div>
+      <div class="field" id="yearColsRow">
+        <label>Bố cục 12 tháng</label>
+        <div class="seg" data-name="yearCols">
+          <button data-v="3">3 × 4</button>
+          <button data-v="4">4 × 3</button>
+          <button data-v="2">2 × 6</button>
+          <button data-v="6">6 × 2</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Tuần bắt đầu</label>
+          <div class="seg" data-name="weekStart">
+            <button data-v="1">Thứ 2</button>
+            <button data-v="0">CN</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="wdStyle">Tên thứ</label>
+          <select id="wdStyle">
+            <option value="short">CN, T2, T3…</option>
+            <option value="full">Chủ nhật, Thứ hai…</option>
+            <option value="en">SUN, MON…</option>
+          </select>
+        </div>
+      </div>
     </section>
 
+    <!-- Tab: Khổ giấy -->
+    <section id="t-paper" class="pane">
+      <div class="field">
+        <label for="paper">Khổ giấy</label>
+        <select id="paper"></select>
+      </div>
+      <div class="grid2" id="customRow">
+        <div class="field"><label for="customW">Rộng (mm)</label><input id="customW" type="number" min="50" max="2000" /></div>
+        <div class="field"><label for="customH">Cao (mm)</label><input id="customH" type="number" min="50" max="2000" /></div>
+      </div>
+      <div class="field">
+        <label for="margin">Lề trang <span id="marginVal" class="val"></span></label>
+        <input id="margin" type="range" min="0" max="40" step="1" />
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Hệ màu</label>
+          <div class="seg" data-name="colorMode">
+            <button data-v="cmyk">CMYK (in)</button>
+            <button data-v="rgb">RGB</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="abCols">Artboard mỗi hàng</label>
+          <select id="abCols">
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="6">6</option><option value="12">12</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Hiển thị -->
+    <section id="t-show" class="pane">
+      <div class="toggles">
+        <label class="sw"><input type="checkbox" id="lunar" /><span></span>Ngày âm lịch</label>
+        <label class="sw"><input type="checkbox" id="lunarSub" /><span></span>Dòng âm lịch dưới tiêu đề tháng</label>
+        <label class="sw"><input type="checkbox" id="canChi" /><span></span>Can Chi năm &amp; tháng</label>
+        <label class="sw"><input type="checkbox" id="hlRam" /><span></span>Tô nền mùng 1 &amp; Rằm</label>
+        <label class="sw"><input type="checkbox" id="tietKhi" /><span></span>24 tiết khí</label>
+        <label class="sw"><input type="checkbox" id="adjacent" /><span></span>Hiện ngày tháng trước/sau (mờ)</label>
+      </div>
+      <div class="field">
+        <label>Ngày lễ Việt Nam</label>
+        <div class="seg" data-name="holidays">
+          <button data-v="name">Tên + tô đỏ</button>
+          <button data-v="color">Chỉ tô đỏ nghỉ lễ</button>
+          <button data-v="none">Tắt</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Ô ngày</label>
+        <div class="seg" data-name="grid">
+          <button data-v="none">Trống</button>
+          <button data-v="lines">Đường kẻ</button>
+          <button data-v="boxes">Ô nền</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Màu & chữ -->
+    <section id="t-style" class="pane">
+      <div class="field">
+        <label>Chủ đề màu</label>
+        <div id="themes" class="themes"></div>
+      </div>
+      <div class="colors" id="colors"></div>
+      <div class="field">
+        <label for="scale">Cỡ chữ <span id="scaleVal" class="val"></span></label>
+        <input id="scale" type="range" min="70" max="140" step="5" />
+      </div>
+      <div class="field">
+        <label for="fTitle">Font tiêu đề <span class="hint">(tên PostScript)</span></label>
+        <input id="fTitle" list="fontList" spellcheck="false" />
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="fNum">Font số ngày</label><input id="fNum" list="fontList" spellcheck="false" /></div>
+        <div class="field"><label for="fSmall">Font chữ nhỏ</label><input id="fSmall" list="fontList" spellcheck="false" /></div>
+      </div>
+      <datalist id="fontList"></datalist>
+      <button id="loadFonts" class="link-btn">Lấy danh sách font từ Illustrator</button>
+      <button id="reset" class="link-btn danger">Khôi phục mặc định</button>
+    </section>
+
+    <!-- Hành động -->
     <div class="actions">
-      <button id="createBtn" class="btn-primary">Tạo Lịch trong Illustrator</button>
+      <div id="progress" class="progress"><i></i></div>
+      <button id="createBtn" class="btn-primary">Tạo lịch trong Illustrator</button>
+      <p id="status" class="status"></p>
     </div>
-    <p id="status" class="status"></p>
 
     <footer class="footer">
-      <p>Thuật toán lịch âm © Hồ Ngọc Đức · Phát triển bởi Đại Nguyễn · <span id="appVer"></span></p>
-      <p>Góp ý &amp; báo lỗi: <a href="mailto:Nguyentandaizzz@gmail.com">Nguyentandaizzz@gmail.com</a></p>
+      Thuật toán âm lịch © Hồ Ngọc Đức · Phát triển bởi Đại Nguyễn · <span id="appVer"></span><br />
+      Góp ý &amp; báo lỗi: <a href="mailto:Nguyentandaizzz@gmail.com">Nguyentandaizzz@gmail.com</a>
     </footer>
   </div>
 
   <script src="js/CSInterface.js"></script>
   <script src="js/lunar.js"></script>
+  <script src="js/layout.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

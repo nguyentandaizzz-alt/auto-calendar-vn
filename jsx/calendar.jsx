@@ -1,136 +1,143 @@
 /*
- * Auto Calendar VN v2 - phần vẽ trong Illustrator.
- * File này được web (GitHub Pages) tải về rồi gửi vào Illustrator qua evalScript,
- * nên sửa file này trên GitHub là mọi máy được cập nhật, không cần cài lại.
- * Dữ liệu lịch (dương + âm) đã được tính sẵn ở phía web và truyền vào ACV_create(cfg).
- * Chỉ dùng ký tự ASCII trong file này (chữ Việt truyền vào từ web dưới dạng \uXXXX).
+ * Auto Calendar VN v2 - phan ve trong Illustrator.
+ * Web (GitHub Pages) tai file nay ve roi nap vao Illustrator qua evalScript.
+ * Bo cuc da duoc web tinh san (js/layout.js); file nay chi ve cac hinh co ban:
+ *   t = chu (point text, y la baseline), r = khung chu nhat, l = duong ke.
+ * Chi dung ky tu ASCII trong file nay (chu Viet truyen vao duoi dang \uXXXX).
  */
 
-function ACV_cmyk(c, m, y, k) {
-    var col = new CMYKColor();
-    col.cyan = c; col.magenta = m; col.yellow = y; col.black = k;
+var ACV = ACV || {};
+
+function ACV_color(hex) {
+    var n = parseInt(String(hex).replace("#", ""), 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    if (ACV.cmyk) {
+        var rr = r / 255, gg = g / 255, bb = b / 255;
+        var k = 1 - Math.max(rr, gg, bb);
+        var c = new CMYKColor();
+        if (k >= 0.999) { c.cyan = 0; c.magenta = 0; c.yellow = 0; c.black = 100; return c; }
+        c.cyan = Math.round((1 - rr - k) / (1 - k) * 100);
+        c.magenta = Math.round((1 - gg - k) / (1 - k) * 100);
+        c.yellow = Math.round((1 - bb - k) / (1 - k) * 100);
+        c.black = Math.round(k * 100);
+        return c;
+    }
+    var col = new RGBColor();
+    col.red = r; col.green = g; col.blue = b;
     return col;
 }
 
-function ACV_font(tr, name) {
-    try { tr.characterAttributes.textFont = app.textFonts.getByName(name); } catch (e) {}
+function ACV_font(name) {
+    if (!ACV.fontCache) ACV.fontCache = {};
+    if (ACV.fontCache[name] !== undefined) return ACV.fontCache[name];
+    var f = null;
+    try { f = app.textFonts.getByName(name); } catch (e) { f = null; }
+    ACV.fontCache[name] = f;
+    return f;
 }
 
-function ACV_text(layer, str, x, y, size, fontName, justify, color) {
-    var tf = layer.textFrames.add();
-    tf.contents = str;
-    tf.position = [x, y];
-    var tr = tf.textRange;
-    try {
-        tr.characterAttributes.size = size;
-        tr.paragraphAttributes.justification = justify;
-    } catch (e) {}
-    ACV_font(tr, fontName);
-    tr.characterAttributes.fillColor = color;
-    return tf;
-}
-
-function ACV_getLayer(doc, name) {
-    var lyr;
+function ACV_layer(name) {
+    var doc = ACV.doc, lyr;
     try { lyr = doc.layers.getByName(name); }
     catch (e) { lyr = doc.layers.add(); lyr.name = name; }
-    lyr.locked = false;
-    lyr.visible = true;
     return lyr;
 }
 
-function ACV_drawMonth(doc, rect, m, cfg) {
-    var artW = cfg.artW;
-    var artLeft = rect[0], artTop = rect[1];
-    var calLayer = ACV_getLayer(doc, "Calendar");
-
-    // 1. Tieu de thang / nam
-    ACV_text(calLayer, m.title, artLeft + 15, artTop - 30, 20, "Arial-BoldMT",
-        Justification.LEFT, ACV_cmyk(90, 60, 0, 0));
-
-    // 2. Hang thu
-    var calLeft = artLeft + 40;
-    var gridWidth = artW - 80;
-    var headerY = artTop - 80;
-    var colWidth = gridWidth / 7;
-    var rowHeight = 50;
-    var colorCN = ACV_cmyk(0, 60, 20, 50);
-    var colorWeek = ACV_cmyk(0, 0, 0, 70);
-    for (var i = 0; i < 7; i++) {
-        var cellRight = calLeft + (i + 1) * colWidth;
-        ACV_text(calLayer, cfg.weekdays[i], cellRight - 5, headerY, 15, "Arial-BoldMT",
-            Justification.RIGHT, i === 0 ? colorCN : colorWeek);
-    }
-
-    // 3. O ngay
-    var firstRowTop = headerY - 25;
-    var cSolarWeek = ACV_cmyk(90, 60, 0, 0);
-    var cSolarSun = ACV_cmyk(0, 90, 60, 0);
-    var cLunar = ACV_cmyk(20, 80, 50, 0);
-    var cLunarFirst = ACV_cmyk(0, 90, 60, 0);
-
-    var row = 0, col = m.firstWeekday;
-    for (var k = 0; k < m.days.length; k++) {
-        var day = m.days[k];
-        var cellRightD = calLeft + (col + 1) * colWidth;
-        var cellTopD = firstRowTop - row * rowHeight;
-        var sx = cellRightD - 5, sy = cellTopD - 5;
-
-        ACV_text(calLayer, String(day.d), sx, sy, 12, "Arial-BoldMT",
-            Justification.RIGHT, col === 0 ? cSolarSun : cSolarWeek);
-
-        if (cfg.includeLunar) {
-            ACV_text(calLayer, day.lunar, sx + 5, sy - 10, 5, "ArialMT",
-                Justification.RIGHT, day.ld === 1 ? cLunarFirst : cLunar);
-        }
-
-        col++;
-        if (col > 6) { col = 0; row++; }
-    }
-
-    // 4. Luoi
-    if (cfg.drawGrid) {
-        try {
-            var gridLayer = ACV_getLayer(doc, "Calendar Grid");
-            var totalRows = (col === 0) ? row : row + 1;
-            var r, line;
-            for (r = 0; r <= totalRows; r++) {
-                var yLine = firstRowTop - r * rowHeight;
-                line = gridLayer.pathItems.add();
-                line.setEntirePath([[calLeft, yLine], [calLeft + gridWidth, yLine]]);
-                line.stroked = true; line.strokeWidth = 0.25; line.filled = false;
-            }
-            for (var c = 0; c <= 7; c++) {
-                var xLine = calLeft + c * colWidth;
-                line = gridLayer.pathItems.add();
-                line.setEntirePath([[xLine, firstRowTop], [xLine, firstRowTop - totalRows * rowHeight]]);
-                line.stroked = true; line.strokeWidth = 0.25; line.filled = false;
-            }
-        } catch (e) {}
-    }
-}
-
-function ACV_create(cfg) {
+/** cfg: { cmyk, abCols, gap, fonts:{title,num,small}, layerNames:{bg,photo,grid,cal} } */
+function ACV_begin(cfg) {
     try {
-        var artW = cfg.artW, artH = cfg.artH;
-        var doc = app.documents.add(DocumentColorSpace.CMYK, artW, artH);
-        var cols = 3, gapX = 50, gapY = 50;
-
-        for (var i = 0; i < cfg.months.length; i++) {
-            var row = Math.floor(i / cols), col = i % cols;
-            var left = col * (artW + gapX);
-            var top = artH - row * (artH + gapY);
-            var rect = [left, top, left + artW, top - artH];
-            var ab;
-            if (i === 0) { ab = doc.artboards[0]; ab.artboardRect = rect; }
-            else { ab = doc.artboards.add(rect); }
-            ab.name = cfg.months[i].title;
-            ACV_drawMonth(doc, rect, cfg.months[i], cfg);
-        }
-        return "OK|" + cfg.months.length;
+        ACV = { cfg: cfg, cmyk: !!cfg.cmyk, fontCache: {}, groups: {} };
+        ACV.doc = app.documents.add(cfg.cmyk ? DocumentColorSpace.CMYK : DocumentColorSpace.RGB, cfg.w, cfg.h);
+        var ln = cfg.layerNames;
+        ACV.doc.layers[0].name = ln.bg;
+        ACV_layer(ln.photo);
+        ACV_layer(ln.grid);
+        ACV_layer(ln.cal);
+        return "OK";
     } catch (e) {
         return "ERR|" + e + " (line " + (e.line || "?") + ")";
     }
+}
+
+function ACV_page(i, page) {
+    try {
+        var cfg = ACV.cfg, doc = ACV.doc;
+        var cols = cfg.abCols || 3, gap = cfg.gap || 50;
+        var row = Math.floor(i / cols), col = i % cols;
+        var left = col * (page.w + gap);
+        var top = -row * (page.h + gap);
+        var rect = [left, top, left + page.w, top - page.h];
+        var ab;
+        if (i === 0) { ab = doc.artboards[0]; ab.artboardRect = rect; }
+        else { ab = doc.artboards.add(rect); }
+        ab.name = page.name;
+
+        var ln = cfg.layerNames;
+        var layerOf = { bg: ln.bg, photo: ln.photo, grid: ln.grid, cal: ln.cal };
+        var groups = {};
+        function grp(key) {
+            if (!groups[key]) {
+                groups[key] = ACV_layer(layerOf[key]).groupItems.add();
+                groups[key].name = page.name;
+            }
+            return groups[key];
+        }
+
+        var items = page.items;
+        for (var k = 0; k < items.length; k++) {
+            var it = items[k];
+            if (it.k === "t") {
+                var tf = grp(it.L).textFrames.pointText([left + it.x, top - it.y]);
+                tf.contents = it.s;
+                var tr = tf.textRange;
+                tr.characterAttributes.size = it.z;
+                var f = ACV_font(cfg.fonts[it.f]);
+                if (f) tr.characterAttributes.textFont = f;
+                tr.characterAttributes.fillColor = ACV_color(it.c);
+                tr.paragraphAttributes.justification =
+                    it.a === "r" ? Justification.RIGHT : (it.a === "c" ? Justification.CENTER : Justification.LEFT);
+            } else if (it.k === "r") {
+                if (it.L === "bg" && String(it.fill).toUpperCase() === "#FFFFFF") continue;
+                var g = grp(it.L), p;
+                if (it.r > 0) p = g.pathItems.roundedRectangle(top - it.y, left + it.x, it.w, it.h, it.r, it.r);
+                else p = g.pathItems.rectangle(top - it.y, left + it.x, it.w, it.h);
+                if (it.fill) { p.filled = true; p.fillColor = ACV_color(it.fill); } else p.filled = false;
+                if (it.st) { p.stroked = true; p.strokeColor = ACV_color(it.st); p.strokeWidth = it.sw; } else p.stroked = false;
+            } else if (it.k === "l") {
+                var line = grp("grid").pathItems.add();
+                line.setEntirePath([[left + it.x1, top - it.y1], [left + it.x2, top - it.y2]]);
+                line.filled = false;
+                line.stroked = true;
+                line.strokeWidth = it.sw;
+                line.strokeColor = ACV_color(it.c);
+            }
+        }
+        return "OK";
+    } catch (e) {
+        return "ERR|" + e + " (line " + (e.line || "?") + ")";
+    }
+}
+
+function ACV_end() {
+    try {
+        var doc = ACV.doc;
+        doc.artboards.setActiveArtboardIndex(0);
+        for (var i = doc.layers.length - 1; i >= 0; i--) {
+            var l = doc.layers[i];
+            if (l.pageItems.length === 0 && doc.layers.length > 1) l.remove();
+        }
+        try { app.executeMenuCommand("fitall"); } catch (e) {}
+        return "OK";
+    } catch (e) {
+        return "ERR|" + e;
+    }
+}
+
+/** Danh sach ten font (PostScript) da cai, cach nhau boi \n */
+function ACV_fonts() {
+    var out = [], tf = app.textFonts;
+    for (var i = 0; i < tf.length; i++) out.push(tf[i].name);
+    return out.join("\n");
 }
 
 "ACV_READY";

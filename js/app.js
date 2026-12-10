@@ -4,7 +4,7 @@
 // Developed by Đại Nguyễn
 // ===============================
 (function () {
-  var APP_VERSION = "2.2.0";
+  var APP_VERSION = "2.3.0";
   var STORE_KEY = "acv2.settings";
   var L = window.CalLayout;
 
@@ -293,4 +293,22 @@
   }
   syncUI();
   render();
+
+  // ---------- Intro logo (mỗi lần mở panel) ----------
+  (function intro() {
+    var el = $("intro");
+    if (!el) return;
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      el.className = "intro out";
+      document.body.className = "ready";
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 500);
+      // gỡ class animation để sticky/transform trở lại bình thường
+      setTimeout(function () { document.body.className = ""; }, 1300);
+    }
+    el.addEventListener("click", finish);
+    setTimeout(finish, 1750);
+  })();
 })();
